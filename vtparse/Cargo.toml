@@ -15,6 +15,11 @@ alloc = []
 std = []
 no_std = ["dep:heapless"]
 
+# heapless holds the buffers only when neither std nor alloc is on, and std wins
+# when features unify, so a build with std and no_std both on leaves it unused.
+[lints.cargo]
+unused_dependencies = "allow"
+
 [dependencies]
 heapless = {workspace = true, optional = true }
 utf8parse.workspace = true
