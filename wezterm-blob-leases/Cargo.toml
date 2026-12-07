@@ -1,6 +1,6 @@
 [package]
 name = "wezterm-blob-leases"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 repository = "https://github.com/gossamer-lang/wezterm-lite"
 description = "Manage image blob caching/leasing for wezterm"

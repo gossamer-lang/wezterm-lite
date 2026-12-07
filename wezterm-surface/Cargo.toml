@@ -1,5 +1,4 @@
 [package]
-authors = ["Wez Furlong"]
 name = "wezterm-surface"
 version = "0.1.2"
 edition = "2018"

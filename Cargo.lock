@@ -1614,7 +1614,7 @@ dependencies = [
 
 [[package]]
 name = "wezterm-blob-leases"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "getrandom 0.3.4",
  "serde",
@@ -1665,7 +1665,7 @@ dependencies = [
 
 [[package]]
 name = "wezterm-dynamic"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "log",
  "maplit",
@@ -1749,7 +1749,7 @@ dependencies = [
 
 [[package]]
 name = "wezterm-term"
-version = "0.1.10"
+version = "0.1.11"
 dependencies = [
  "anyhow",
  "bitflags 1.3.2",

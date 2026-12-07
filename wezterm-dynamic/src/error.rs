@@ -81,6 +81,12 @@ pub enum Error {
 }
 
 impl Error {
+    // Generic over the error so a conversion whose error is `Infallible`
+    // passes it here without an unreachable arm of its own.
+    pub(crate) fn from_conversion(err: impl core::fmt::Display) -> Self {
+        Self::Message(err.to_string())
+    }
+
     /// Log a warning; if a warning collector is set for the current thread,
     /// use it, otherwise, log a regular warning message.
     #[cfg(feature = "std")]

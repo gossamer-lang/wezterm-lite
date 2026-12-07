@@ -74,6 +74,13 @@ impl BlobStorage for SimpleTempDir {
     fn store(&self, content_id: ContentId, data: &[u8], _lease_id: LeaseId) -> Result<(), Error> {
         let mut refs = self.refs.lock().unwrap();
 
+        // The content is addressed by its hash, so a live file already holds these
+        // bytes; replacing it would fail on Windows while a reader has it open.
+        if let Some(count) = refs.get_mut(&content_id).filter(|count| **count > 0) {
+            *count += 1;
+            return Ok(());
+        }
+
         let path = self.path_for_content(content_id)?;
         let mut file = tempfile::Builder::new()
             .prefix("new-")
@@ -90,11 +97,11 @@ impl BlobStorage for SimpleTempDir {
     }
 
     fn lease_by_content(&self, content_id: ContentId, _lease_id: LeaseId) -> Result<(), Error> {
-        let _refs = self.refs.lock().unwrap();
+        let mut refs = self.refs.lock().unwrap();
 
         let path = self.path_for_content(content_id)?;
         if path.exists() {
-            self.add_ref(content_id);
+            *refs.entry(content_id).or_insert(0) += 1;
             Ok(())
         } else {
             Err(Error::ContentNotFound(content_id))
@@ -168,5 +175,71 @@ impl BlobStorage for SimpleTempDir {
 
     fn advise_pid_terminated(&self, _pid: u32) -> Result<(), Error> {
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn storing_identical_content_reuses_the_live_blob() {
+        let storage = SimpleTempDir::new().unwrap();
+        let data = b"shared animated image data";
+        let content_id = ContentId::for_bytes(data);
+        let first_lease = LeaseId::new();
+        let second_lease = LeaseId::new();
+
+        storage.store(content_id, data, first_lease).unwrap();
+        let path = storage.path_for_content(content_id).unwrap();
+        let held_open = File::open(&path).unwrap();
+        storage.store(content_id, data, second_lease).unwrap();
+        drop(held_open);
+
+        assert_eq!(storage.get_data(content_id, first_lease).unwrap(), data);
+        storage
+            .advise_lease_dropped(first_lease, content_id)
+            .unwrap();
+        assert!(path.exists());
+        storage
+            .advise_lease_dropped(second_lease, content_id)
+            .unwrap();
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn leasing_stored_content_keeps_it_until_every_lease_drops() {
+        let storage = SimpleTempDir::new().unwrap();
+        let data = b"image data";
+        let content_id = ContentId::for_bytes(data);
+        let first_lease = LeaseId::new();
+        let second_lease = LeaseId::new();
+
+        storage.store(content_id, data, first_lease).unwrap();
+        storage.lease_by_content(content_id, second_lease).unwrap();
+        let path = storage.path_for_content(content_id).unwrap();
+
+        storage
+            .advise_lease_dropped(first_lease, content_id)
+            .unwrap();
+        assert!(path.exists());
+        storage
+            .advise_lease_dropped(second_lease, content_id)
+            .unwrap();
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn storing_content_again_after_it_was_released_writes_it_anew() {
+        let storage = SimpleTempDir::new().unwrap();
+        let data = b"image data";
+        let content_id = ContentId::for_bytes(data);
+        let lease = LeaseId::new();
+
+        storage.store(content_id, data, lease).unwrap();
+        storage.advise_lease_dropped(lease, content_id).unwrap();
+        storage.store(content_id, data, lease).unwrap();
+
+        assert_eq!(storage.get_data(content_id, lease).unwrap(), data);
     }
 }

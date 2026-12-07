@@ -249,14 +249,8 @@ macro_rules! int {
 impl FromDynamic for $ty {
     fn from_dynamic(value: &Value, _options: FromDynamicOptions) -> Result<Self, Error> {
         match value {
-            Value::I64(n) => match (*n).try_into() {
-                Ok(n) => Ok(n),
-                Err(err) => Err(Error::Message(err.to_string())),
-            },
-            Value::U64(n) => match (*n).try_into() {
-                Ok(n) => Ok(n),
-                Err(err) => Err(Error::Message(err.to_string())),
-            },
+            Value::I64(n) => <$ty>::try_from(*n).map_err(Error::from_conversion),
+            Value::U64(n) => <$ty>::try_from(*n).map_err(Error::from_conversion),
             other => Err(Error::NoConversion{
                 source_type:other.variant_name().to_string(),
                 dest_type: stringify!($ty),

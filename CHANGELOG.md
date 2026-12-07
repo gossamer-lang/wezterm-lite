@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.11 - Focus on enabling focus tracking
+
+- Enabling focus tracking (DECSET 1004) reports the current focus at once, as other terminals do, so a program such as vim resumed from the background rechecks its files without waiting for the next focus change. From WezTerm #8325.
+- The `simple_tempdir` blob store reuses a stored image that is still leased when the same content arrives again, where on Windows replacing it failed while a reader held it open. From WezTerm #7955.
+- Leasing stored content by its id through `simple_tempdir` no longer deadlocks.
+- Takes in the terminal-core changes of WezTerm through commit c2c5f3e; its fix for the cursor during a rewrap (#8021) was already in 0.1.4.
+
 ## 0.1.10 - Faster unicode and colored output
 
 - Text in scripts other than ASCII is placed along a row without recording each character separately: a run keeps only its total width, its double-width cells and its multi-character graphemes, so mixed-script output parses about 13% faster.

@@ -1502,6 +1502,26 @@ fn a_reply_is_written_before_the_output_that_asked_for_it_returns() {
 }
 
 #[test]
+fn enabling_focus_tracking_reports_the_current_focus() {
+    for (focused, report) in [(true, b"\x1b[I"), (false, b"\x1b[O")] {
+        let replies = Replies::default();
+        let mut term = Terminal::new(
+            TerminalSize::default(),
+            Arc::new(TestTermConfig {
+                scrollback: 0,
+                unicode_version: UnicodeVersion::new(9),
+            }),
+            "WezTerm",
+            "O_o",
+            Box::new(replies.clone()),
+        );
+        term.focus_changed(focused);
+        term.advance_bytes("\x1b[?1004h");
+        assert_eq!(replies.0.lock().unwrap().as_slice(), report);
+    }
+}
+
+#[test]
 fn a_run_of_combining_marks_is_cut_to_the_cell_limit() {
     let mut term = TestTerm::new(2, 10, 0);
     term.print(format!("e{}", "\u{301}".repeat(1000)));
