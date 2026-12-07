@@ -7,6 +7,7 @@
 - Leasing stored content by its id through `simple_tempdir` no longer deadlocks.
 - Without the `images` feature, `wezterm-term` builds 61 crates where it built 67: `humansize`, `lru` and `miniz_oxide` come only with `images`, and `wezterm-color-types` and `wezterm-char-props` take `serde` only with `use_serde`.
 - Takes in the terminal-core changes of WezTerm through commit c2c5f3e; its fix for the cursor during a rewrap (#8021) was already in 0.1.4.
+- Builds without warnings on Rust 1.100, and is tested on macOS 15.
 
 ## 0.1.10 - Faster unicode and colored output
 
